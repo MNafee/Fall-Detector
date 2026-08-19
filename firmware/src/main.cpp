@@ -46,7 +46,7 @@ FallState fallState = FALL_STATE_NORMAL;
 unsigned long fallingTime = 0;
 
 const float FALLING_THRESHOLD = 6.7;
-const float IMPACT_THRESHOLD = 11.2;
+const float IMPACT_THRESHOLD = 11;
 const unsigned long MAX_FALL_TIME = 2000; // 1 second
 
 
@@ -196,19 +196,19 @@ void loop() {
     sensors_event_t a, g, temp;
     mpu.getEvent(&a, &g, &temp);
 
+    filteredAccel[0] = round( (alpha*(a.acceleration.x - accelBias[0]) + (1-alpha)*filteredAccel[0]) * 10.0 ) / 10.0;
+    filteredAccel[1] = round( (alpha*(a.acceleration.y - accelBias[1]) + (1-alpha)*filteredAccel[1]) * 10.0 ) / 10.0;
+    filteredAccel[2] = round( (alpha*(a.acceleration.z - accelBias[2]) + (1-alpha)*filteredAccel[2]) * 10.0 ) / 10.0;
+
+    filteredGyro[0] = round( (alpha*(g.gyro.x - gyroBias[0]) + (1-alpha)*filteredGyro[0]) * 10.0 ) / 10.0;
+    filteredGyro[1] = round( (alpha*(g.gyro.y - gyroBias[1]) + (1-alpha)*filteredGyro[1]) * 10.0 ) / 10.0;
+    filteredGyro[2] = round( (alpha*(g.gyro.z - gyroBias[2]) + (1-alpha)*filteredGyro[2]) * 10.0 ) / 10.0;
+
+
     // -------------------------
         // Send data
         // -------------------------
         if (client && client.connected()) {
-
-            filteredAccel[0] = round( (alpha*(a.acceleration.x - accelBias[0]) + (1-alpha)*filteredAccel[0]) * 10.0 ) / 10.0;
-            filteredAccel[1] = round( (alpha*(a.acceleration.y - accelBias[1]) + (1-alpha)*filteredAccel[1]) * 10.0 ) / 10.0;
-            filteredAccel[2] = round( (alpha*(a.acceleration.z - accelBias[2]) + (1-alpha)*filteredAccel[2]) * 10.0 ) / 10.0;
-
-            filteredGyro[0] = round( (alpha*(g.gyro.x - gyroBias[0]) + (1-alpha)*filteredGyro[0]) * 10.0 ) / 10.0;
-            filteredGyro[1] = round( (alpha*(g.gyro.y - gyroBias[1]) + (1-alpha)*filteredGyro[1]) * 10.0 ) / 10.0;
-            filteredGyro[2] = round( (alpha*(g.gyro.z - gyroBias[2]) + (1-alpha)*filteredGyro[2]) * 10.0 ) / 10.0;
-
 
             client.printf(
                 "%lu,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n",
