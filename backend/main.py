@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 import firebase_admin
 from firebase_admin import credentials, messaging
+import asyncio
 
 cred = credentials.Certificate("serviceAccountKey.json")
 
@@ -17,10 +18,19 @@ def home():
 
 
 @app.post("/fall")
-def detect_fall():
+async def detect_fall():
         global hasFallen
+        if hasFallen:
+            return {
+                "status": "ok",
+                "message": "Fall detected!",
+                "alert": hasFallen
+            }
+        
         hasFallen = True
+
         send_notification()
+        asyncio.create_task(notification_loop())
 
         return {
         "status": "ok",
@@ -28,7 +38,7 @@ def detect_fall():
         "alert": hasFallen
     }
 
-@app.post("/canecl")
+@app.post("/cancel")
 def cancel_fall():
     global hasFallen
     hasFallen = False
@@ -57,3 +67,15 @@ def send_notification():
     response = messaging.send(message)
 
     print("Notification sent:", response)
+
+
+
+
+async def notification_loop():
+    global hasFallen
+
+    while hasFallen:
+        await asyncio.sleep(60)
+
+        if hasFallen:
+            send_notification()
