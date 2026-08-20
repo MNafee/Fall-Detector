@@ -3,8 +3,10 @@
 #include <Adafruit_Sensor.h>
 #include <Wire.h>
 #include <WiFi.h>
+#include <HTTPClient.h>
 
 bool detectFall(float accelMag, float gyroMag);
+void sendFallDetected();
 
 #define LED_PIN 15
 #define BUTTON_PIN 39
@@ -18,7 +20,7 @@ const char* WIFI_PASSWORD = "REDACTED_PASSWORD";
 
 WiFiServer server(5000);
 WiFiClient client;
-
+const char* serverUrl = "http://192.168.1.4:8000";
 
 
 // IMU
@@ -45,8 +47,8 @@ enum FallState {
 FallState fallState = FALL_STATE_NORMAL;
 unsigned long fallingTime = 0;
 
-const float FALLING_THRESHOLD = 6.7;
-const float IMPACT_THRESHOLD = 11;
+const float FALLING_THRESHOLD = 5.5;
+const float IMPACT_THRESHOLD = 9.5;
 const unsigned long MAX_FALL_TIME = 2000; // 1 second
 
 
@@ -242,6 +244,7 @@ void loop() {
             ledState = true;  // Toggle LED state
             digitalWrite(LED_PIN, ledState);  // Turn on LED to indicate fall detected
             blinkTime = millis();  // Reset blink timer
+            sendFallDetected();  // Send fall detected signal
         }
 
       }
@@ -251,26 +254,6 @@ void loop() {
           digitalWrite(LED_PIN, LOW);  // Turn off LED after blink interval
       }
     
-  
-    // /* Print out the values */
-    // Serial.print("AccelX:");
-    // Serial.print(a.acceleration.x - accelBias[0]/count);
-    // Serial.print(",");
-    // Serial.print("AccelY:");
-    // Serial.print(a.acceleration.y - accelBias[1]/count);
-    // Serial.print(",");
-    // Serial.print("AccelZ:");
-    // Serial.print(a.acceleration.z - accelBias[2]/count);
-    // Serial.print(", ");
-    // Serial.print("GyroX:");
-    // Serial.print(g.gyro.x - gyroBias[0]/count);
-    // Serial.print(",");
-    // Serial.print("GyroY:");
-    // Serial.print(g.gyro.y - gyroBias[1]/count);
-    // Serial.print(",");
-    // Serial.print("GyroZ:");
-    // Serial.print(g.gyro.z - gyroBias[2]/count);
-    // Serial.println("");
 
 
   delay(10);
@@ -319,4 +302,31 @@ bool detectFall(float accelMag, float gyroMag)
             break;
     }
     return false;
+}
+
+
+void sendFallDetected() {
+    if (WiFi.status() != WL_CONNECTED) {
+        Serial.println("WiFi not connected");
+        return;
+    }
+
+    HTTPClient http;
+
+    http.begin(String(serverUrl) + "/fall");
+
+    int httpCode = http.POST("");
+
+    if (httpCode > 0) {
+        Serial.print("HTTP response: ");
+        Serial.println(httpCode);
+
+        String response = http.getString();
+        Serial.println(response);
+    } else {
+        Serial.print("HTTP request failed: ");
+        Serial.println(http.errorToString(httpCode));
+    }
+
+    http.end();
 }
