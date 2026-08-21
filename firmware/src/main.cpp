@@ -4,6 +4,7 @@
 #include <Wire.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <EEPROM.h>
 
 bool detectFall(float accelMag, float gyroMag);
 void sendFallDetected();
@@ -20,7 +21,7 @@ const char* WIFI_PASSWORD = "REDACTED_PASSWORD";
 
 WiFiServer server(5000);
 WiFiClient client;
-const char* serverUrl = "http://192.168.1.4:8000";
+const char* serverUrl = "https://fall-detector-backend.onrender.com";
 
 
 // IMU
@@ -32,11 +33,22 @@ float filteredAccel[3] = {0, 0, 0};
 float filteredGyro[3] = {0, 0, 0};
 float alpha = 0.08;
 
+struct CalibrationData {
+    uint32_t magic;
+    float accelBias[3];
+    float gyroBias[3];
+    uint32_t checksum;
+};
+
+const uint32_t CALIBRATION_MAGIC = 0xCA1BCA1B;
+const int EEPROM_SIZE = sizeof(CalibrationData);
+
 
 
 // Sampling rate
 const unsigned long SAMPLE_INTERVAL_MS = 10;  // 100 Hz
 unsigned long lastSampleTime = 0;
+unsigned long startTime = 0;
 
 
 enum FallState {
@@ -47,9 +59,56 @@ enum FallState {
 FallState fallState = FALL_STATE_NORMAL;
 unsigned long fallingTime = 0;
 
-const float FALLING_THRESHOLD = 5.5;
-const float IMPACT_THRESHOLD = 9.5;
+const float FALLING_THRESHOLD = 4.8;
+const float IMPACT_THRESHOLD = 9;
 const unsigned long MAX_FALL_TIME = 2000; // 1 second
+
+uint32_t calculateCalibrationChecksum(const CalibrationData &data) {
+    const uint8_t *bytes = reinterpret_cast<const uint8_t *>(&data);
+    uint32_t checksum = 0x811C9DC5;
+
+    for (size_t i = 0; i < sizeof(CalibrationData) - sizeof(data.checksum); ++i) {
+        checksum ^= bytes[i];
+        checksum *= 16777619UL;
+    }
+
+    return checksum;
+}
+
+bool loadCalibrationFromEEPROM() {
+    CalibrationData calibrationData;
+    EEPROM.get(0, calibrationData);
+
+    if (calibrationData.magic != CALIBRATION_MAGIC) {
+        return false;
+    }
+
+    if (calibrationData.checksum != calculateCalibrationChecksum(calibrationData)) {
+        return false;
+    }
+
+    for (int i = 0; i < 3; i++) {
+        accelBias[i] = calibrationData.accelBias[i];
+        gyroBias[i] = calibrationData.gyroBias[i];
+    }
+
+    return true;
+}
+
+void saveCalibrationToEEPROM() {
+    CalibrationData calibrationData;
+    calibrationData.magic = CALIBRATION_MAGIC;
+
+    for (int i = 0; i < 3; i++) {
+        calibrationData.accelBias[i] = accelBias[i];
+        calibrationData.gyroBias[i] = gyroBias[i];
+    }
+
+    calibrationData.checksum = calculateCalibrationChecksum(calibrationData);
+
+    EEPROM.put(0, calibrationData);
+    EEPROM.commit();
+}
 
 
 
@@ -78,6 +137,13 @@ void setup(void) {
         buttonISR,
         RISING
   );
+
+    if (!EEPROM.begin(EEPROM_SIZE)) {
+        Serial.println("Failed to initialize EEPROM");
+        while (1) {
+            delay(10);
+        }
+    }
 
 
   Serial.println("Adafruit MPU6050 test!");
@@ -128,27 +194,38 @@ void setup(void) {
 
   Serial.println("TCP server started.");
 
+    if (loadCalibrationFromEEPROM()) {
+        Serial.println("Loaded calibration from EEPROM.");
+    } else {
+        Serial.println("No valid calibration in EEPROM. Calibrating...");
 
-  // gettings offsets 
-  uint32_t time = millis(); 
-  while(millis() - time < 5000) {
-    sensors_event_t a, g, temp;
-    mpu.getEvent(&a, &g, &temp);
-    accelBias[0] += a.acceleration.x;
-    accelBias[1] += a.acceleration.y;
-    accelBias[2] += (a.acceleration.z) - 9.81; // Subtract gravity
-    gyroBias[0] += g.gyro.x;
-    gyroBias[1] += g.gyro.y;
-    gyroBias[2] += g.gyro.z;
-    count++;
-    delay(10);
-  }
-  accelBias[0] = accelBias[0] / count;
-  accelBias[1] = accelBias[1] / count;
-  accelBias[2] = accelBias[2] / count;
-  gyroBias[0] = gyroBias[0] / count;
-  gyroBias[1] = gyroBias[1] / count;
-  gyroBias[2] = gyroBias[2] / count;
+        count = 0;
+
+        // gettings offsets 
+        uint32_t time = millis(); 
+        while(millis() - time < 5000) {
+            sensors_event_t a, g, temp;
+            mpu.getEvent(&a, &g, &temp);
+            accelBias[0] += a.acceleration.x;
+            accelBias[1] += a.acceleration.y;
+            accelBias[2] += (a.acceleration.z) - 9.81; // Subtract gravity
+            gyroBias[0] += g.gyro.x;
+            gyroBias[1] += g.gyro.y;
+            gyroBias[2] += g.gyro.z;
+            count++;
+            delay(10);
+        }
+
+        accelBias[0] = accelBias[0] / count;
+        accelBias[1] = accelBias[1] / count;
+        accelBias[2] = accelBias[2] / count;
+        gyroBias[0] = gyroBias[0] / count;
+        gyroBias[1] = gyroBias[1] / count;
+        gyroBias[2] = gyroBias[2] / count;
+
+        saveCalibrationToEEPROM();
+        Serial.println("Calibration saved to EEPROM.");
+    }
   // accelBias[0] = 0;
   // accelBias[1] = 0;
   // accelBias[2] = 0;
@@ -167,7 +244,8 @@ void setup(void) {
 
 
     //mpu.setDLPFMode();
-    digitalWrite(LED_PIN, LOW);  
+    digitalWrite(LED_PIN, LOW); 
+    startTime = millis();
 }
 
 void loop() {
@@ -268,6 +346,7 @@ void loop() {
 bool detectFall(float accelMag, float gyroMag)
 {
     unsigned long now = millis();
+    if(now  - startTime < 1000 ) return false; // ignore first second
 
     switch (fallState)
     {

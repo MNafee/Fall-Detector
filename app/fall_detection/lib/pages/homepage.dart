@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:fall_detection/pages/HistoryPage.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -16,9 +17,51 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   bool fallState = false;
+  String fallTime = '';
   StreamSubscription<RemoteMessage>? _msgSub;
-  final String backendUrl = "http://192.168.1.4:8000";
+  final String backendUrl = "https://fall-detector-backend.onrender.com";
   Timer? statusTimer;
+
+  String get formattedFallTime {
+    if (fallTime.isEmpty) {
+      return '';
+    }
+
+    final parsedTime = DateTime.tryParse(fallTime);
+    if (parsedTime == null) {
+      return fallTime;
+    }
+
+    final localTime = parsedTime.toLocal();
+    final hour = localTime.hour % 12 == 0 ? 12 : localTime.hour % 12;
+    final minute = localTime.minute.toString().padLeft(2, '0');
+    final period = localTime.hour >= 12 ? 'PM' : 'AM';
+
+    return '${_monthName(localTime.month)} ${localTime.day}, ${localTime.year} at $hour:$minute $period';
+  }
+
+  String _monthName(int month) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    if (month < 1 || month > months.length) {
+      return '';
+    }
+
+    return months[month - 1];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +70,17 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: const Text('idk what to call it '),
         backgroundColor: Colors.teal,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const HistoryPage()),
+              );
+            },
+          ),
+        ],
       ),
       body: Center(
         child: Column(
@@ -36,6 +90,14 @@ class _HomePageState extends State<HomePage> {
               'Status: ${fallState ? 'Fall Detected' : 'Normal'}',
               style: const TextStyle(fontSize: 24),
             ),
+            if (fallState && formattedFallTime.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6.0, bottom: 20.0),
+                child: Text(
+                  formattedFallTime,
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
             GestureDetector(
               onTap: cancelAlert,
               child: Container(
@@ -92,13 +154,13 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  Future<bool> getAlertStatus() async {
+  Future<Map> getAlertStatus() async {
     final response = await http.get(Uri.parse('$backendUrl/status'));
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
 
-      return data['alert'];
+      return data;
     }
 
     throw Exception('Failed to get status');
@@ -109,11 +171,12 @@ class _HomePageState extends State<HomePage> {
       final status = await getAlertStatus();
 
       setState(() {
-        fallState = status;
-        print('Status updated: $fallState');
+        fallState = status['alert'];
+        fallTime = status['time'];
+        debugPrint('Status updated: $fallState at $fallTime');
       });
     } catch (e) {
-      print(e);
+      debugPrint('$e');
     }
   }
 
