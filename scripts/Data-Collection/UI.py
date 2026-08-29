@@ -26,7 +26,7 @@ class DataCollectionApp:
 			textvariable=self.choice,
 			values=["None", "Walking", "Falling", "Sitting", "Standing"],
 			state="readonly",
-			width=14,
+			width=14, 
 		)
 		self.combo.pack(side="left")
 		self.combo.bind("<<ComboboxSelected>>", self._on_choice_selected)

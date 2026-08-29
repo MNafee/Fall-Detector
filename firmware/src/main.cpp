@@ -111,9 +111,13 @@ void saveCalibrationToEEPROM() {
 }
 
 
-
+char buttonPressed = 0; // using 2bits, one for state, and one to indicate if the message was sent
+unsigned long lastButtonPressTime = 0;
 void IRAM_ATTR buttonISR() {
+    if (millis() - lastButtonPressTime < 300) return; // Debounce for 300ms
     Serial.println("Button pressed!");
+    buttonPressed = (buttonPressed&1) ? 0 : 1; // Toggle button state
+    lastButtonPressTime = millis();
 }
 
 void setup(void) {
@@ -267,7 +271,13 @@ void loop() {
       }
   }
 
-
+  if (client && client.connected() && (buttonPressed & 2) == 0) {
+        client.printf(
+            (buttonPressed&1 ? "Recording\n" : "Idle\n")
+        );
+        buttonPressed |= 2; // Mark that the message has been sent
+        
+    }
 
   unsigned long currentTime = millis();
 
