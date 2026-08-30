@@ -16,13 +16,6 @@ float filteredAccel[3] = {0, 0, 0};
 float filteredGyro[3] = {0, 0, 0};
 float alpha = 0.08;
 
-struct CalibrationData {
-    uint32_t magic;
-    float accelBias[3];
-    float gyroBias[3];
-    uint32_t checksum;
-};
-
 
 
 const uint32_t CALIBRATION_MAGIC = 0xCA1BCA1B;

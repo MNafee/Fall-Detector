@@ -30,6 +30,15 @@ void WiFiConnect(){
   Serial.print("ESP32 IP address: ");
   Serial.println(WiFi.localIP());
 }
+void WiFiDisconnect() {
+    if (WiFi.status() == WL_CONNECTED) {
+        WiFi.disconnect();
+        Serial.println("WiFi disconnected.");
+    } else {
+        Serial.println("WiFi is not connected.");
+    }
+    WiFi.end();
+}
 
 void TCPServerStart(){
   // -------------------------
@@ -56,13 +65,10 @@ void TCPCheckClient(){
   }
 }
 
-void TCPSendRecordingStatus(bool* buttonPressed){
-    if (client && client.connected() && (*buttonPressed & 2) == 0) {
-        client.printf(
-            (*buttonPressed&1 ? "Recording\n" : "Idle\n")
-        );
-        *buttonPressed |= 2; // Mark that the message has been sent
-        
+void TCPSendRecordingStatus(uint8_t* buttonPressed){
+    if (client && client.connected() && ((*buttonPressed & 2u) == 0u)) {
+        client.printf((*buttonPressed & 1u) ? "Recording\n" : "Idle\n");
+        *buttonPressed |= 2u; // Mark that the message has been sent
     }
 }
 

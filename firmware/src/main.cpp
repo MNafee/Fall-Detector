@@ -33,36 +33,36 @@ unsigned long startTime = 0;
 
 
 
-char buttonPressed = 0; // using 2bits, one for state, and one to indicate if the message was sent
+uint8_t buttonPressed = 0; // using 2bits, one for state, and one to indicate if the message was sent
 unsigned long lastButtonPressTime = 0;
 void IRAM_ATTR buttonISR() {
     if (millis() - lastButtonPressTime < 300) return; // Debounce for 300ms
     Serial.println("Button pressed!");
-    buttonPressed = (buttonPressed&1) ? 0 : 1; // Toggle button state
+    buttonPressed = (buttonPressed & 1u) ? 0u : 1u; // Toggle button state
     lastButtonPressTime = millis();
 }
 
 void setup(void) {
-  Serial.begin(115200);
-  Wire.begin(21,16); // SDA, SCL
- 
+    Serial.begin(115200);
+    Wire.begin(21,16); // SDA, SCL
 
-  pinMode(LED_PIN, OUTPUT);
-  digitalWrite(LED_PIN, HIGH); 
 
-  unsigned long Serial_wait_time = millis();
-  while (!Serial && millis() - Serial_wait_time < 2000) {
+    pinMode(LED_PIN, OUTPUT);
+    digitalWrite(LED_PIN, HIGH); 
+
+    unsigned long Serial_wait_time = millis();
+    while (!Serial && millis() - Serial_wait_time < 2000) {
     delay(10); // will pause Zero, Leonardo, etc until serial console opens
-  }
+    }
 
 
 
-  pinMode(BUTTON_PIN, INPUT);
-  attachInterrupt(
+    pinMode(BUTTON_PIN, INPUT);
+    attachInterrupt(
         digitalPinToInterrupt(BUTTON_PIN),
         buttonISR,
         RISING
-  );
+    );
 
     if (!EEPROM.begin(EEPROM_SIZE)) {
         Serial.println("Failed to initialize EEPROM");
@@ -74,11 +74,10 @@ void setup(void) {
     ImuSetup();
 
 
-  WiFiConnect();
+    WiFiConnect();
+    TCPServerStart();
 
-  TCPServerStart();
-
-  ImuCalibrate();
+    ImuCalibrate();
 
     //mpu.setDLPFMode();
     digitalWrite(LED_PIN, LOW); 
@@ -87,25 +86,23 @@ void setup(void) {
 
 void loop() {
 
-  // =========================
-  // Check for new TCP client
-  // =========================
-  TCPCheckClient();
-  
-  TCPSendRecordingStatus(&buttonPressed);
+    // =========================
+    // Check for new TCP client
+    // =========================
+    TCPCheckClient();
 
-  unsigned long currentTime = millis();
+    TCPSendRecordingStatus(&buttonPressed);
 
-  if (currentTime - lastSampleTime >= SAMPLE_INTERVAL_MS) {
-    lastSampleTime = currentTime;
-    ImuRead();
+    unsigned long currentTime = millis();
 
-
-    // -------------------------
+    if (currentTime - lastSampleTime >= SAMPLE_INTERVAL_MS) {
+        lastSampleTime = currentTime;
+        ImuRead();
+        // -------------------------
         // Send data
         // -------------------------
         TCPSendSensorData(currentTime,filteredAccel,filteredGyro);
-  
+
         float accelMag = sqrt(
             filteredAccel[0] * filteredAccel[0] +
             filteredAccel[1] * filteredAccel[1] +
@@ -126,16 +123,16 @@ void loop() {
             sendFallDetected();  // Send fall detected signal
         }
 
-      }
-      
-      if (ledState && millis() - blinkTime >= LED_BLINK_INTERVAL) {
-          ledState = false;  // Reset LED state
-          digitalWrite(LED_PIN, LOW);  // Turn off LED after blink interval
-      }
-    
+    }
+        
+    if (ledState && millis() - blinkTime >= LED_BLINK_INTERVAL) {
+        ledState = false;  // Reset LED state
+        digitalWrite(LED_PIN, LOW);  // Turn off LED after blink interval
+    }
 
 
-  delay(10);
+
+    delay(10);
 }
 
 
