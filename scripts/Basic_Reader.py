@@ -1,3 +1,8 @@
+# Basic TCP client to read data from ESP32
+# The message format is expected to be a single line of text ending with a newline character (\n).
+
+
+
 import socket
 
 ESP32_IP = "192.168.1.12"  # Change this to your ESP32's IP

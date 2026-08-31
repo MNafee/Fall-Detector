@@ -1,3 +1,7 @@
+# Record the data from the ESP32 and save it to a CSV file in the data/raw folder.
+# Start recording when the ESP32 sends "Recording" and stop when it sends "Idle".
+# The data is saved to a CSV file named after the current choice in the UI (e.g., "Walking.csv").
+
 import socket
 import threading
 from pathlib import Path

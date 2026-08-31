@@ -1,3 +1,9 @@
+# Basic TCP client to read data from ESP32
+# the data is expected to be a single line of text ending with a newline character (\n).
+# the data format is expected to be: timestamp, ax, ay, az, gx, gy, gz
+
+
+
 import socket
 from collections import deque
 from math import sqrt
