@@ -37,7 +37,6 @@ void WiFiDisconnect() {
     } else {
         Serial.println("WiFi is not connected.");
     }
-    WiFi.end();
 }
 
 void TCPServerStart(){
