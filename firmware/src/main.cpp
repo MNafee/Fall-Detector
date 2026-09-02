@@ -1,4 +1,4 @@
-#define DEBUG
+//#define DEBUG // keeps the wifi on, and TCP server streams the imu readings
 
 #include <Arduino.h>
 #include <Wire.h>

@@ -7,7 +7,7 @@
 void WiFiConnect();
 void TCPServerStart();
 void TCPCheckClient();
-void TCPSendRecordingStatus(uint8_t* buttonPressed);
+void TCPSendRecordingStatus(volatile uint8_t* buttonPressed);
 void TCPSendSensorData(unsigned long currentTime, float* filteredAccel, float* filteredGyro);
 void sendFallDetected();
 

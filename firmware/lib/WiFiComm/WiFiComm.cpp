@@ -64,7 +64,7 @@ void TCPCheckClient(){
   }
 }
 
-void TCPSendRecordingStatus(uint8_t* buttonPressed){
+void TCPSendRecordingStatus(volatile uint8_t* buttonPressed){
     if (client && client.connected() && ((*buttonPressed & 2u) == 0u)) {
         client.printf((*buttonPressed & 1u) ? "Recording\n" : "Idle\n");
         *buttonPressed |= 2u; // Mark that the message has been sent
