@@ -10,14 +10,13 @@ The system is built around an ESP32-S2 Mini with an MPU6050 IMU, a Flutter mobil
 - Sends an alert when a fall event is triggered.
 - Supports a physical on-device button for manual alerting.
 - Uses a Flutter app to receive notifications and show the current device state.
-- Is designed to grow from one device and one user into a multi-user, multi-device system.
 
 ## Project Layout
 
 - `firmware/` - ESP32 firmware written with PlatformIO and Arduino.
 - `app/fall_detection/` - Flutter app for relatives and caregivers.
 - FastAPI backend - maintained in a separate repository and not included here.
-- `data/raw/` - Recorded sensor data for experimentation and ML work.
+- `data/` - Recorded sensor data for experimentation and ML work.
 - `scripts/` - Data collection, parsing, and plotting helpers.
 
 ## How It Works
