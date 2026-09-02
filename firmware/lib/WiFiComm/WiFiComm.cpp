@@ -90,6 +90,10 @@ void TCPSendSensorData(unsigned long currentTime,float* filteredAccel,float* fil
 
 
 void sendFallDetected() {
+    #ifndef DEBUG
+        WiFiConnect();
+    #endif
+
     if (WiFi.status() != WL_CONNECTED) {
         Serial.println("WiFi not connected");
         return;
@@ -113,4 +117,8 @@ void sendFallDetected() {
     }
 
     http.end();
+
+    #ifndef DEBUG
+        WiFiDisconnect();
+    #endif
 }

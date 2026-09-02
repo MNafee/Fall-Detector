@@ -1,3 +1,5 @@
+#define DEBUG
+
 #include <Arduino.h>
 #include <Wire.h>
 #include <EEPROM.h>
@@ -5,7 +7,7 @@
 #include <WiFiComm.h>
 #include "random_forest50v2.h"
 
-//bool detectFall(float accelMag, float gyroMag);
+bool detectFall(float accelMag, float gyroMag);
 void addSample(float a_mag, float g_mag);
 int getPrediction(int prediction);
 
@@ -25,8 +27,10 @@ enum FallState {
 
 FallState fallState = FALL_STATE_NORMAL;
 unsigned long fallingTime = 0;
+unsigned long lastFallTime = 0;
+const unsigned long FALL_COOLDOWN = 2000; // 2 seconds
 
-const float FALLING_THRESHOLD = 4.8;
+const float FALLING_THRESHOLD = 5.4;
 const float IMPACT_THRESHOLD = 9;
 const unsigned long MAX_FALL_TIME = 2000; // 1 second
 
@@ -49,11 +53,11 @@ unsigned long lastPredictionTime = 0;
 
 
 
-uint8_t buttonPressed = 0; // using 2bits, one for state, and one to indicate if the message was sent
+volatile uint8_t buttonPressed = 0; // using 2bits, one for state, and one to indicate if the message was sent
 unsigned long lastButtonPressTime = 0;
 void IRAM_ATTR buttonISR() {
     if (millis() - lastButtonPressTime < 300) return; // Debounce for 300ms
-    Serial.println("Button pressed!");
+    //Serial.println("Button pressed!");
     buttonPressed = (buttonPressed & 1u) ? 0u : 1u; // Toggle button state
     lastButtonPressTime = millis();
 }
@@ -89,9 +93,10 @@ void setup(void) {
 
     ImuSetup();
 
-
-    WiFiConnect();
-    TCPServerStart();
+    #ifdef DEBUG
+        WiFiConnect();
+        TCPServerStart();
+    #endif
 
     ImuCalibrate();
 
@@ -136,25 +141,23 @@ void loop() {
             lastPredictionTime = currentTime;
             int currentPrediction = model.predict(features);
             int prediction =  getPrediction(currentPrediction);
-            Serial.print("Current Prediction: ");
-            Serial.print(currentPrediction);
-            Serial.print(" Prediction: ");
-            Serial.println(prediction);
+            #ifdef DEBUG
+                Serial.print("Current Prediction: ");
+                Serial.print(currentPrediction);
+                Serial.print(" Prediction: ");
+                Serial.println(prediction);
+            #endif
+            //bool fallDetected = detectFall(accelMag, gyroMag);
 
-            if(prediction == 3) { // Fall detected
+            if(prediction == 3 && millis() - lastFallTime >= FALL_COOLDOWN) {
                 ledState = true;  // Toggle LED state
                 digitalWrite(LED_PIN, ledState);  // Turn on LED to indicate fall detected
                 blinkTime = millis();  // Reset blink timer
-                sendFallDetected();  // Send fall detected signal (implement this function if needed)
+                lastFallTime = millis();  // Reset fall detection timer
+                sendFallDetected();
             }
         }
-        /*if (detectFall(accelMag, gyroMag))
-        {
-            ledState = true;  // Toggle LED state
-            digitalWrite(LED_PIN, ledState);  // Turn on LED to indicate fall detected
-            blinkTime = millis();  // Reset blink timer
-            sendFallDetected();  // Send fall detected signal
-        }*/
+        
 
     }
         
@@ -162,15 +165,11 @@ void loop() {
         ledState = false;  // Reset LED state
         digitalWrite(LED_PIN, LOW);  // Turn off LED after blink interval
     }
-
-
-
-    delay(10);
 }
 
 
 
-/*bool detectFall(float accelMag, float gyroMag)
+bool detectFall(float accelMag, float gyroMag)
 {
     unsigned long now = millis();
     if(now  - startTime < 1000 ) return false; // ignore first second
@@ -208,7 +207,7 @@ void loop() {
             break;
     }
     return false;
-}*/
+}
 
 
 void addSample(float a_mag, float g_mag)
@@ -230,8 +229,8 @@ void addSample(float a_mag, float g_mag)
         bufferFull = true;
     }
 }
-int getPrediction(int prediction)       // since we are predicing every 100ms 
-                                        // I will keep the last 10 predictions to see the most common prediction in the last second
+int getPrediction(int prediction)       // since we are predicing every 200ms 
+                                        // I will keep the last 10 predictions to see the most common prediction in the last 2 seconds
 {
     // Move everything one position to the left
     for (int i = 0; i < 9; i++) {
@@ -253,20 +252,18 @@ int getPrediction(int prediction)       // since we are predicing every 100ms
     int predictionsCount[4] = {0, 0, 0, 0};
     int mx = 0;
     uint8_t mostCommonPrediction = 0;
-    uint8_t mxCount = 0;
     for (int i = 0; i < 10; i++) {
         predictionsCount[last10[i]]++;
         mx = max(mx, predictionsCount[last10[i]]);
     }
     for (int i = 0; i < 4; i++) {
         if (predictionsCount[i] == mx){
-            mostCommonPrediction |= (1 << i);
-            mxCount++;
+            mostCommonPrediction  = i;
         }
     }
 
-    if (mxCount == 1 && mx > 6){
-        return log(mostCommonPrediction) / log(2); // return the index of the most common prediction
+    if (mx > 6){
+        return mostCommonPrediction; // return the index of the most common prediction
     }
     /*else{
         for(int i=0;i<10;i++){
