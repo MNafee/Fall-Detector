@@ -15,6 +15,7 @@ void WiFiConnect(){
     // -------------------------
   // WiFi
   // -------------------------
+  WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   Serial.print("Connecting to WiFi");
@@ -27,16 +28,18 @@ void WiFiConnect(){
   Serial.println();
   Serial.println("WiFi connected!");
 
-  Serial.print("ESP32 IP address: ");
-  Serial.println(WiFi.localIP());
+  //Serial.print("ESP32 IP address: ");
+  //Serial.println(WiFi.localIP());
 }
 void WiFiDisconnect() {
-    if (WiFi.status() == WL_CONNECTED) {
+    /*if (WiFi.status() == WL_CONNECTED) {
         WiFi.disconnect();
         Serial.println("WiFi disconnected.");
     } else {
         Serial.println("WiFi is not connected.");
-    }
+    }*/
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_OFF);
 }
 
 void TCPServerStart(){

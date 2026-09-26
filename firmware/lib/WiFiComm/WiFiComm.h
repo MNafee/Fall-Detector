@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 void WiFiConnect();
+void WiFiDisconnect();
 void TCPServerStart();
 void TCPCheckClient();
 void TCPSendRecordingStatus(volatile uint8_t* buttonPressed);

@@ -28,7 +28,7 @@ enum FallState {
 FallState fallState = FALL_STATE_NORMAL;
 unsigned long fallingTime = 0;
 unsigned long lastFallTime = 0;
-const unsigned long FALL_COOLDOWN = 2000; // 2 seconds
+const unsigned long FALL_COOLDOWN = 4000; // 4 seconds
 
 const float FALLING_THRESHOLD = 5.4;
 const float IMPACT_THRESHOLD = 9;
@@ -96,6 +96,8 @@ void setup(void) {
     #ifdef DEBUG
         WiFiConnect();
         TCPServerStart();
+    #else
+        WiFiDisconnect();
     #endif
 
     ImuCalibrate();
@@ -150,11 +152,11 @@ void loop() {
             //bool fallDetected = detectFall(accelMag, gyroMag);
 
             if(prediction == 3 && millis() - lastFallTime >= FALL_COOLDOWN) {
-                ledState = true;  // Toggle LED state
-                digitalWrite(LED_PIN, ledState);  // Turn on LED to indicate fall detected
-                blinkTime = millis();  // Reset blink timer
-                lastFallTime = millis();  // Reset fall detection timer
+                ledState = true;  // Turn on the LED and reset the timer
+                digitalWrite(LED_PIN, ledState); 
+                blinkTime = millis();  
                 sendFallDetected();
+                lastFallTime = millis();  // Reset fall detection timer
             }
         }
         
