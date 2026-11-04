@@ -1,14 +1,15 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiComm.h>
+#include <my_stuff.h>
 
 // WiFi credentials
-const char* WIFI_SSID = "Nafee";
-const char* WIFI_PASSWORD = "Nafee2020";
+const char* WIFI_SSID = MY_SSID;
+const char* WIFI_PASSWORD = MY_PASSWORD;
 
 WiFiServer server(5000);
 WiFiClient client;
-const char* serverUrl = "https://fall-detector-backend.onrender.com";
+const char* serverUrl = MY_SERVER_URL; 
 
 
 void WiFiConnect(){
