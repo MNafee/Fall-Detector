@@ -5,8 +5,7 @@ import 'package:http/http.dart' as http;
 
 import 'dart:convert';
 
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:fall_detection/pages/HistoryPage.dart';
+import 'package:fall_detection/pages/history_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -18,7 +17,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   bool fallState = false;
   String fallTime = '';
-  StreamSubscription<RemoteMessage>? _msgSub;
   final String backendUrl = "https://fall-detector-backend.onrender.com";
   Timer? statusTimer;
 
@@ -121,37 +119,12 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _setupMessaging();
     updateStatus();
 
     statusTimer = Timer.periodic(
       const Duration(seconds: 5),
       (_) => updateStatus(),
     );
-  }
-
-  void _setupMessaging() async {
-    final messaging = FirebaseMessaging.instance;
-    try {
-      await messaging.requestPermission(
-        alert: true,
-        announcement: false,
-        badge: true,
-        carPlay: false,
-        criticalAlert: false,
-        provisional: false,
-        sound: true,
-      );
-    } catch (_) {}
-
-    try {
-      await messaging.subscribeToTopic('fall_alerts');
-    } catch (_) {}
-
-    _msgSub = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      // If a notification arrives on the topic, set fallState = true.
-      setState(() => fallState = true);
-    });
   }
 
   Future<Map> getAlertStatus() async {
@@ -195,7 +168,6 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     statusTimer?.cancel();
-    _msgSub?.cancel();
     super.dispose();
   }
 }
