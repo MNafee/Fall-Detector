@@ -1,0 +1,33 @@
+# Flutter / Dart generated files
+app/fall_detection/.dart_tool/
+app/fall_detection/build/
+app/fall_detection/.flutter-plugins
+app/fall_detection/.flutter-plugins-dependencies
+app/fall_detection/.metadata
+app/fall_detection/.fvm/
+
+# IDE/editor settings
+.vscode/
+.idea/
+*.iml
+
+# PlatformIO / embedded build files
+firmware/.pio/
+firmware/.vscode/
+
+# Local secrets / credentials
+**/.env
+**/.env.*
+!**/.env.example
+**/google-services.json
+**/firebase.json
+**/.firebaserc
+**/firebase_options.dart
+**/local.properties
+**/*.pem
+**/*key*.json
+**/*secret*
+
+# OS files
+.DS_Store
+Thumbs.db
